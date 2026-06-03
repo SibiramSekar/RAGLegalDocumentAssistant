@@ -1,0 +1,207 @@
+CODEBASE NOTES
+==============
+Phase 1 — Ingestion Pipeline
+Last updated: 2026-06-03
+
+
+WHAT THIS PHASE DOES
+--------------------
+Takes a raw legal document (PDF, Word, TXT, HTML, JSON, Markdown) and turns it
+into a list of embedding-ready "chunk payloads". Each payload is a dict with
+three keys: the chunk text, its embedding vector, and a metadata object. These
+payloads are ready to be inserted into MongoDB Atlas in Phase 2.
+
+No network calls, no database writes, and no LLM calls happen in Phase 1.
+
+
+DO YOU NEED API KEYS RIGHT NOW?
+---------------------------------
+NO — not to develop or run tests.
+All 133 tests pass without any API key because every test injects a mock
+embedder. The mock returns zero-vectors instead of calling Voyage AI.
+
+YES — once you want to ingest a real document end-to-end.
+At that point you need exactly two things in config/.env:
+
+    VOYAGE_API_KEY=...        # required — default embedding provider
+    MONGODB_URI=...           # required — for Phase 2 storage (not yet needed)
+    MONGODB_DB_NAME=...       # required — for Phase 2 storage (not yet needed)
+
+If you later switch providers in config.json, you swap the key:
+
+    OpenAI   →  OPENAI_API_KEY=...
+    Cohere   →  COHERE_API_KEY=...
+
+To get a Voyage AI key: https://www.voyageai.com  (has a free tier)
+To get a MongoDB Atlas URI: https://cloud.mongodb.com  (free M0 cluster works)
+
+The .env file is listed in .gitignore and is never committed.
+
+
+FILES AND WHY EACH EXISTS
+--------------------------
+
+config/config.json
+    The single source of truth for every tunable parameter — chunk size,
+    embedding model name, provider, dimensions, batch size, collection name,
+    etc. No magic numbers appear in any source file; they all read from here.
+
+config/.env.template
+    A template showing which secrets are required. Copy it to config/.env and
+    fill in real values. The actual .env is gitignored and never committed.
+
+pyproject.toml
+    Declares the project and all its dependencies so that a single
+    "pip install -e .[dev]" installs everything including test tools.
+
+src/core/config.py
+    Reads config.json and overlays environment variables from .env. Produces
+    a typed AppConfig dataclass. Every other module receives an AppConfig
+    instance — nothing reads config files directly.
+
+src/ingestion/parser.py
+    Opens a document file and returns a list of LangChain Document objects,
+    one per page. Uses format-specific loaders dispatched by file extension:
+    PyPDFLoader for PDF, Docx2txtLoader for Word, BSHTMLLoader for HTML,
+    UnstructuredMarkdownLoader for Markdown, a custom flattener for JSON,
+    and plain read_text() for TXT. Unknown extensions fall back to plain text.
+
+src/ingestion/cleaner.py
+    Sanitizes raw text through five ordered steps:
+    1. Strip <script> and <style> blocks, then all remaining HTML tags.
+    2. NFKC Unicode normalization (resolves ligatures, wide characters).
+    3. Smart typography normalization (curly quotes → straight, em/en dash → -,
+       exotic whitespace → ASCII space, zero-width characters removed).
+    4. Per-line strip + multi-space collapse.
+    5. Three or more consecutive blank lines collapsed to two.
+    The § (section sign) character survives every step.
+
+src/ingestion/splitter.py
+    Splits cleaned text into chunks using LangChain's
+    RecursiveCharacterTextSplitter. The delimiter priority is:
+    § first, then double newline, single newline, period-space, space, "".
+    This means the splitter tries to break at section boundaries before
+    breaking mid-paragraph. Chunk size and overlap come from config. Chunks
+    shorter than min_chunk_length are discarded. Chunks longer than
+    max_chunk_length are re-split at sentence/word boundaries. All guardrail
+    values are validated at construction time.
+
+src/ingestion/metadata.py
+    Produces a ChunkMetadata dataclass per chunk with these 12 fields:
+    source_file, page_number, chunk_index, chunk_offset, jurisdiction,
+    document_type, effective_date, expiration_date, tags,
+    ingestion_timestamp (UTC ISO-8601), embedding_model, embedding_provider.
+    Jurisdiction and document_type default to the values in config.json but
+    can be overridden per document at call time. The enrich_with_llm() method
+    exists as a hook for Phase 2 LLM-driven tagging; it is a no-op for now.
+
+src/ingestion/embedder.py
+    Converts a list of text chunks into embedding vectors by calling the
+    configured provider's API. The PROVIDER_REGISTRY dict maps provider name
+    strings ("voyage", "openai", "cohere") to factory functions that build
+    the right LangChain embedder. Switching providers requires only changing
+    config.json — no code changes. Inputs are batched by embedding_batch_size.
+    Every returned vector's dimension is validated against embedding_dimensions;
+    a mismatch raises ValueError immediately rather than silently producing
+    wrong data. An injectable embedder= parameter lets tests swap in a mock.
+
+src/ingestion/pipeline.py
+    Orchestrates the five stages in order: parse → clean → split → metadata →
+    embed. Returns List[ChunkPayload]. Each ChunkPayload has .text, .embedding,
+    and .metadata, and a .to_dict() method that produces the exact document
+    structure MongoDB expects. Every stage object is constructor-injected, so
+    any stage can be replaced with a mock or custom implementation. Also
+    provides a CLI entry point:
+        python -m src.ingestion.pipeline --file doc.pdf --dry-run
+
+src/tests/fixtures/sample.txt
+    A synthetic 1500-word legal employment agreement used by the pipeline
+    integration tests. Exists so tests are reproducible without real documents.
+
+src/tests/test_config.py
+    Verifies that load_config() reads JSON correctly, maps all fields to the
+    right Python types, applies defaults for missing keys, reads secrets from
+    environment variables, and raises the right errors for missing or malformed
+    config files.
+
+src/tests/test_cleaner.py
+    Tests each cleaning step independently and in combination: HTML stripping,
+    script/style removal, Unicode normalization, smart quote and dash fixing,
+    exotic whitespace handling, whitespace collapse, and § preservation.
+
+src/tests/test_splitter.py
+    Tests all six guardrail validations, construction from config, empty/
+    whitespace input handling, min/max chunk length filtering, § boundary
+    priority, multi-document splitting, and zero-overlap mode.
+
+src/tests/test_metadata.py
+    Tests that all 12 required fields appear in every ChunkMetadata, that
+    chunk_index is sequential from 0, that ingestion_timestamp is valid UTC
+    ISO-8601, that defaults come from config, that caller overrides are applied,
+    that tags lists are copied not shared across chunks, and that the LLM
+    enrichment no-op works correctly.
+
+src/tests/test_embedder.py
+    Tests the provider registry (voyage/openai/cohere present and callable),
+    construction with unknown provider, mock injection bypassing the registry,
+    batching (batch_size=2 → ceil(5/2)=3 API calls), dimension validation,
+    informative error messages on mismatch, embed_query(), API failure handling,
+    and provider swap simulation. No real API calls are made.
+
+src/tests/test_pipeline.py
+    Integration-style tests: full pipeline run on sample.txt, payload shape,
+    all 12 metadata fields present, sequential chunk indices, jurisdiction/
+    document_type/tags passed through, source_file populated, FileNotFoundError
+    raised for missing files, MongoDB-ready to_dict() structure, mock injection
+    for every stage, multi-page documents, and config-driven defaults.
+
+
+HOW THE DATA FLOWS
+------------------
+
+    File on disk
+        │
+        ▼
+    DocumentParser.parse_file()
+        → List[Document]  (one Document per page, with .page_content and .metadata)
+        │
+        ▼
+    TextCleaner.clean_documents()
+        → List[Document]  (same list, .page_content replaced with cleaned text)
+        │
+        ▼
+    TextSplitter.split()  (called once per Document)
+        → List[str]  (filtered chunks, min/max enforced)
+        │
+        ▼
+    MetadataBuilder.build()  (called once per chunk)
+        → List[ChunkMetadata]  (12 fields per chunk)
+        │
+        ▼
+    EmbeddingGenerator.embed()  (batched)
+        → List[List[float]]  (one 1024-dim vector per chunk)
+        │
+        ▼
+    IngestionPipeline.run()  (zip chunks + vectors + metadata)
+        → List[ChunkPayload]
+              .text       → str
+              .embedding  → List[float]
+              .metadata   → dict (all 12 fields)
+              .to_dict()  → {"text": ..., "embedding": [...], "metadata": {...}}
+
+
+HOW TO RUN
+----------
+
+Install (first time only):
+    python3 -m venv .venv
+    .venv/bin/pip install -e ".[dev]"
+
+Run all tests (no API keys needed):
+    .venv/bin/pytest src/tests/ -v
+
+Run the pipeline on a real document (needs VOYAGE_API_KEY in config/.env):
+    .venv/bin/python -m src.ingestion.pipeline --file path/to/doc.pdf
+
+Dry run (zero-vectors, no API key needed):
+    .venv/bin/python -m src.ingestion.pipeline --file path/to/doc.pdf --dry-run

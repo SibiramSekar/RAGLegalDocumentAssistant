@@ -1,0 +1,16 @@
+langchain<0.4,>=0.2
+langchain-community<0.4,>=0.2
+langchain-voyageai>=0.1
+langchain-openai>=0.1
+langchain-cohere>=0.1
+pypdf>=4.0
+docx2txt>=0.8
+beautifulsoup4>=4.12
+lxml>=5.0
+unstructured>=0.14
+python-dotenv>=1.0
+pymongo>=4.7
+
+[dev]
+pytest>=8.0
+pytest-mock>=3.12
