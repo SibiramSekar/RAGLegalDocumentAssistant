@@ -32,6 +32,9 @@ class AppConfig:
     embedding_batch_size: int = 128
     vector_store: str = "mongodb_atlas"
     collection_name: str = "document_chunks"
+    documents_collection_name: str = "documents"
+    chunks_collection_name: str = "chunks"
+    logs_collection_name: str = "logs"
     vector_index_name: str = "vector_index"
     retriever_type: str = "similarity"
     search_type: str = "similarity"
@@ -132,6 +135,9 @@ def load_config(
             embedding_batch_size=int(raw.get("embedding_batch_size", 128)),
             vector_store=raw.get("vector_store", "mongodb_atlas"),
             collection_name=raw.get("collection_name", "document_chunks"),
+            documents_collection_name=raw.get("documents_collection_name", "documents"),
+            chunks_collection_name=raw.get("chunks_collection_name", "chunks"),
+            logs_collection_name=raw.get("logs_collection_name", "logs"),
             vector_index_name=raw.get("vector_index_name", "vector_index"),
             retriever_type=raw.get("retriever_type", "similarity"),
             search_type=raw.get("search_type", "similarity"),
