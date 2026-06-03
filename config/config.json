@@ -18,6 +18,9 @@
 
   "vector_store": "mongodb_atlas",
   "collection_name": "document_chunks",
+  "documents_collection_name": "documents",
+  "chunks_collection_name": "chunks",
+  "logs_collection_name": "logs",
   "vector_index_name": "vector_index",
 
   "retriever_type": "similarity",

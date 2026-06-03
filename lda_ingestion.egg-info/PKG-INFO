@@ -1,0 +1,21 @@
+Metadata-Version: 2.4
+Name: lda-ingestion
+Version: 1.0.0
+Summary: Legal Document Assistant — Ingestion Pipeline
+Requires-Python: >=3.10
+Requires-Dist: langchain<0.4,>=0.2
+Requires-Dist: langchain-community<0.4,>=0.2
+Requires-Dist: langchain-voyageai>=0.1
+Requires-Dist: langchain-openai>=0.1
+Requires-Dist: langchain-cohere>=0.1
+Requires-Dist: pypdf>=4.0
+Requires-Dist: docx2txt>=0.8
+Requires-Dist: beautifulsoup4>=4.12
+Requires-Dist: lxml>=5.0
+Requires-Dist: unstructured>=0.14
+Requires-Dist: python-dotenv>=1.0
+Requires-Dist: pymongo>=4.7
+Provides-Extra: dev
+Requires-Dist: pytest>=8.0; extra == "dev"
+Requires-Dist: pytest-mock>=3.12; extra == "dev"
+Requires-Dist: mongomock>=4.1; extra == "dev"
