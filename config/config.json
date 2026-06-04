@@ -98,5 +98,14 @@
   "test_sample_size": 100,
   "benchmark_enabled": true,
 
+  "evaluation_dataset_path": "data/evaluation/dataset.json",
+  "evaluation_results_dir": "data/evaluation/results",
+
+  "benchmark_latency_embedding_ms": 300,
+  "benchmark_latency_vector_ms": 150,
+  "benchmark_latency_llm_ms": 2500,
+  "benchmark_grounding_accuracy": 1.0,
+  "benchmark_cost_query_batch_size": 100,
+
   "version": "1.0.0"
 }
