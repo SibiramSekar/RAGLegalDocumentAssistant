@@ -94,6 +94,8 @@ class AppConfig:
     version: str = "1.0.0"
     voyage_api_key: Optional[str] = field(default=None, repr=False)
     openai_api_key: Optional[str] = field(default=None, repr=False)
+    anthropic_api_key: Optional[str] = field(default=None, repr=False)
+    gemini_api_key: Optional[str] = field(default=None, repr=False)
     cohere_api_key: Optional[str] = field(default=None, repr=False)
     mongodb_uri: Optional[str] = field(default=None, repr=False)
     mongodb_db_name: Optional[str] = field(default=None, repr=False)
@@ -197,6 +199,8 @@ def load_config(
             version=raw.get("version", "1.0.0"),
             voyage_api_key=os.getenv("VOYAGE_API_KEY"),
             openai_api_key=os.getenv("OPENAI_API_KEY"),
+            anthropic_api_key=os.getenv("ANTHROPIC_API_KEY"),
+            gemini_api_key=os.getenv("GEMINI_API_KEY"),
             cohere_api_key=os.getenv("COHERE_API_KEY"),
             mongodb_uri=os.getenv("MONGODB_URI"),
             mongodb_db_name=os.getenv("MONGODB_DB_NAME"),
