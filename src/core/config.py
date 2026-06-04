@@ -90,6 +90,13 @@ class AppConfig:
     agent_framework: Optional[str] = None
     test_sample_size: int = 100
     benchmark_enabled: bool = True
+    evaluation_dataset_path: str = "data/evaluation/dataset.json"
+    evaluation_results_dir: str = "data/evaluation/results"
+    benchmark_latency_embedding_ms: int = 300
+    benchmark_latency_vector_ms: int = 150
+    benchmark_latency_llm_ms: int = 2500
+    benchmark_grounding_accuracy: float = 1.0
+    benchmark_cost_query_batch_size: int = 100
     environment: str = "development"
     version: str = "1.0.0"
     voyage_api_key: Optional[str] = field(default=None, repr=False)
@@ -195,6 +202,13 @@ def load_config(
             agent_framework=raw.get("agent_framework"),
             test_sample_size=int(raw.get("test_sample_size", 100)),
             benchmark_enabled=bool(raw.get("benchmark_enabled", True)),
+            evaluation_dataset_path=raw.get("evaluation_dataset_path", "data/evaluation/dataset.json"),
+            evaluation_results_dir=raw.get("evaluation_results_dir", "data/evaluation/results"),
+            benchmark_latency_embedding_ms=int(raw.get("benchmark_latency_embedding_ms", 300)),
+            benchmark_latency_vector_ms=int(raw.get("benchmark_latency_vector_ms", 150)),
+            benchmark_latency_llm_ms=int(raw.get("benchmark_latency_llm_ms", 2500)),
+            benchmark_grounding_accuracy=float(raw.get("benchmark_grounding_accuracy", 1.0)),
+            benchmark_cost_query_batch_size=int(raw.get("benchmark_cost_query_batch_size", 100)),
             environment=raw.get("environment", "development"),
             version=raw.get("version", "1.0.0"),
             voyage_api_key=os.getenv("VOYAGE_API_KEY"),
