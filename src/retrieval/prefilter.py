@@ -48,31 +48,23 @@ class PrefilterBuilder:
 
     @staticmethod
     def build(
-        query_filter: Optional[QueryFilter],
+        query_filter: Optional[Dict[str, Any]],
         config: AppConfig,
     ) -> Optional[Dict[str, Any]]:
-        """Build an Atlas pre-filter expression.
 
-        Args:
-            query_filter: Caller-supplied filter values; ``None`` skips all.
-            config: Feature-flag source.
-
-        Returns:
-            A dict of Atlas filter conditions, or ``None`` if no filters apply.
-        """
         if query_filter is None:
             return None
 
         conditions: Dict[str, Any] = {}
 
         if config.enable_jurisdiction_filter:
-            jur = query_filter.jurisdiction
+            jur = query_filter.get("jurisdiction")
             if jur and jur.upper() != _WILDCARD:
                 conditions["metadata.jurisdiction"] = jur
                 logger.debug("Jurisdiction filter applied: %s", jur)
 
         if config.enable_document_type_filter:
-            doc_type = query_filter.document_type
+            doc_type = query_filter.get("document_type")
             if doc_type and doc_type.upper() != _WILDCARD:
                 conditions["metadata.document_type"] = doc_type
                 logger.debug("Document type filter applied: %s", doc_type)
@@ -82,20 +74,27 @@ class PrefilterBuilder:
             if date_range:
                 conditions["metadata.effective_date"] = date_range
 
-        if config.enable_tag_filter and query_filter.tags:
-            conditions["metadata.tags"] = {"$in": query_filter.tags}
-            logger.debug("Tag filter applied: %s", query_filter.tags)
+        tags = query_filter.get("tags")
+        if config.enable_tag_filter and tags:
+            conditions["metadata.tags"] = {"$in": tags}
+            logger.debug("Tag filter applied: %s", tags)
 
         return conditions if conditions else None
 
     @staticmethod
     def _build_date_filter(
-        query_filter: QueryFilter,
+        query_filter: Dict[str, Any],
     ) -> Optional[Dict[str, str]]:
-        """Construct an Atlas range filter for ``effective_date``."""
+
         date_filter: Dict[str, str] = {}
-        if query_filter.effective_date_from:
-            date_filter["$gte"] = query_filter.effective_date_from
-        if query_filter.effective_date_to:
-            date_filter["$lte"] = query_filter.effective_date_to
+
+        effective_date_from = query_filter.get("effective_date_from")
+        effective_date_to = query_filter.get("effective_date_to")
+
+        if effective_date_from:
+            date_filter["$gte"] = effective_date_from
+
+        if effective_date_to:
+            date_filter["$lte"] = effective_date_to
+
         return date_filter if date_filter else None

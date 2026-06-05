@@ -6,7 +6,7 @@
 
   "splitting_technique": "recursive_character_semantic",
   "text_splitter": "RecursiveCharacterTextSplitter",
-  "chunk_size": 1000,
+  "chunk_size": 500,
   "chunk_overlap": 200,
   "min_chunk_length": 200,
   "max_chunk_length": 1500,
@@ -14,7 +14,7 @@
   "embedding_provider": "voyage",
   "embedding_model": "voyage-law-2",
   "embedding_dimensions": 1024,
-  "embedding_batch_size": 128,
+  "embedding_batch_size": 5,
 
   "vector_store": "mongodb_atlas",
   "collection_name": "document_chunks",
