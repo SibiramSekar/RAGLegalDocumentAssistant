@@ -1,0 +1,22 @@
+# Documents Folder
+
+This folder stores uploaded documents for ingestion into the RAG system.
+
+## Supported File Types
+- PDF (.pdf)
+- Plain Text (.txt)
+- Word Documents (.docx)
+
+## Structure
+```
+documents/
+  ├── document1.pdf
+  ├── document2.txt
+  └── document3.docx
+```
+
+## Usage
+1. Place or upload documents here
+2. Use the ChatGPT-style UI to trigger ingestion
+3. Ingested documents are stored in MongoDB
+4. Chunks become searchable in the RAG system
