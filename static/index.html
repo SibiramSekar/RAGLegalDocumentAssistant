@@ -3,924 +3,154 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RAG Chatbot - ChatGPT Style</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        html, body {
-            height: 100%;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            background: #fff;
-            color: #333;
-        }
-
-        .container {
-            display: flex;
-            height: 100vh;
-        }
-
-        /* ─────────────────── SIDEBAR ─────────────────── */
-        .sidebar {
-            width: 260px;
-            background: #f7f7f8;
-            border-right: 1px solid #d1d5db;
-            display: flex;
-            flex-direction: column;
-            overflow-y: auto;
-            padding: 16px;
-        }
-
-        .sidebar-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-            padding-bottom: 12px;
-            border-bottom: 1px solid #d1d5db;
-        }
-
-        .sidebar-header h1 {
-            font-size: 16px;
-            font-weight: 700;
-            color: #111;
-        }
-
-        .sidebar-section {
-            margin-bottom: 20px;
-        }
-
-        .sidebar-section-title {
-            font-size: 12px;
-            font-weight: 600;
-            text-transform: uppercase;
-            color: #999;
-            margin-bottom: 12px;
-        }
-
-        .upload-area {
-            border: 2px dashed #d1d5db;
-            border-radius: 8px;
-            padding: 16px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            background: #fafafa;
-        }
-
-        .upload-area:hover {
-            border-color: #4f46e5;
-            background: #f0f4ff;
-        }
-
-        .upload-area.dragover {
-            border-color: #4f46e5;
-            background: #eef2ff;
-        }
-
-        .upload-icon {
-            font-size: 24px;
-            margin-bottom: 8px;
-        }
-
-        .upload-area p {
-            font-size: 12px;
-            color: #666;
-            line-height: 1.4;
-        }
-
-        input[type="file"] {
-            display: none;
-        }
-
-        .documents-list {
-            flex: 1;
-            overflow-y: auto;
-            margin-bottom: 16px;
-        }
-
-        .document-item {
-            background: white;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            padding: 12px;
-            margin-bottom: 8px;
-            font-size: 12px;
-            transition: all 0.2s ease;
-        }
-
-        .document-item:hover {
-            background: #f9fafb;
-            border-color: #d1d5db;
-        }
-
-        .document-name {
-            font-weight: 600;
-            color: #111;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            margin-bottom: 6px;
-        }
-
-        .document-meta {
-            color: #999;
-            font-size: 11px;
-            margin-bottom: 8px;
-        }
-
-        .document-actions {
-            display: flex;
-            gap: 6px;
-        }
-
-        .btn-small {
-            flex: 1;
-            padding: 4px 8px;
-            font-size: 11px;
-            background: white;
-            border: 1px solid #d1d5db;
-            border-radius: 4px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            color: #333;
-        }
-
-        .btn-small:hover {
-            background: #f3f4f6;
-            border-color: #999;
-        }
-
-        .btn-small.danger {
-            color: #ef4444;
-        }
-
-        .btn-small.danger:hover {
-            background: #fef2f2;
-            border-color: #ef4444;
-        }
-
-        .status-section {
-            background: white;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            padding: 12px;
-        }
-
-        .status-item {
-            display: flex;
-            align-items: center;
-            margin-bottom: 8px;
-            font-size: 12px;
-        }
-
-        .status-item:last-child {
-            margin-bottom: 0;
-        }
-
-        .status-indicator {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            margin-right: 8px;
-            background: #ef4444;
-        }
-
-        .status-indicator.ok {
-            background: #10b981;
-        }
-
-        .status-indicator.loading {
-            animation: pulse 2s infinite;
-        }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
-        }
-
-        .debug-toggle {
-            margin-top: 16px;
-            padding-top: 12px;
-            border-top: 1px solid #d1d5db;
-        }
-
-        .btn {
-            width: 100%;
-            padding: 8px;
-            background: #4f46e5;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .btn:hover {
-            background: #4338ca;
-        }
-
-        .btn:disabled {
-            background: #d1d5db;
-            cursor: not-allowed;
-        }
-
-        /* ─────────────────── MAIN CHAT AREA ─────────────────── */
-        .main {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .chat-header {
-            background: white;
-            border-bottom: 1px solid #d1d5db;
-            padding: 16px;
-            text-align: center;
-        }
-
-        .chat-header h2 {
-            font-size: 16px;
-            font-weight: 600;
-            color: #111;
-        }
-
-        .chat-area {
-            flex: 1;
-            overflow-y: auto;
-            padding: 24px;
-            background: white;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-
-        .message {
-            display: flex;
-            margin-bottom: 16px;
-            animation: fadeIn 0.3s ease;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .message.user {
-            justify-content: flex-end;
-        }
-
-        .message.assistant {
-            justify-content: flex-start;
-        }
-
-        .message-content {
-            max-width: 70%;
-            padding: 12px 16px;
-            border-radius: 12px;
-            word-wrap: break-word;
-            font-size: 14px;
-            line-height: 1.5;
-        }
-
-        .message.user .message-content {
-            background: #4f46e5;
-            color: white;
-            border-bottom-right-radius: 4px;
-        }
-
-        .message.assistant .message-content {
-            background: #f3f4f6;
-            color: #111;
-            border-bottom-left-radius: 4px;
-        }
-
-        .message-citations {
-            margin-top: 8px;
-            font-size: 12px;
-            color: #666;
-        }
-
-        .source-badge {
-            display: inline-block;
-            background: #e5e7eb;
-            padding: 4px 8px;
-            border-radius: 4px;
-            margin-right: 6px;
-            margin-bottom: 4px;
-        }
-
-        .empty-state {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100%;
-            color: #999;
-        }
-
-        .empty-state h3 {
-            font-size: 18px;
-            margin-bottom: 8px;
-        }
-
-        /* ─────────────────── CHAT INPUT ─────────────────── */
-        .chat-input-area {
-            background: white;
-            border-top: 1px solid #d1d5db;
-            padding: 16px 24px;
-            display: flex;
-            gap: 12px;
-        }
-
-        .input-wrapper {
-            flex: 1;
-            display: flex;
-            gap: 8px;
-            align-items: flex-end;
-        }
-
-        input[type="text"] {
-            flex: 1;
-            padding: 10px 14px;
-            border: 1px solid #d1d5db;
-            border-radius: 8px;
-            font-size: 14px;
-            font-family: inherit;
-            resize: none;
-            max-height: 100px;
-            transition: border-color 0.2s ease;
-        }
-
-        input[type="text"]:focus {
-            outline: none;
-            border-color: #4f46e5;
-        }
-
-        .btn-send {
-            padding: 10px 16px;
-            background: #4f46e5;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 600;
-            transition: all 0.2s ease;
-        }
-
-        .btn-send:hover:not(:disabled) {
-            background: #4338ca;
-        }
-
-        .btn-send:disabled {
-            background: #d1d5db;
-            cursor: not-allowed;
-        }
-
-        /* ─────────────────── DEBUG PANEL ─────────────────── */
-        .debug-panel {
-            display: none;
-            position: fixed;
-            bottom: 0;
-            right: 0;
-            width: 400px;
-            height: 50vh;
-            background: white;
-            border: 1px solid #d1d5db;
-            border-bottom: none;
-            border-right: none;
-            overflow-y: auto;
-            z-index: 100;
-            font-size: 12px;
-            font-family: 'Monaco', 'Courier New', monospace;
-        }
-
-        .debug-panel.visible {
-            display: block;
-        }
-
-        .debug-header {
-            background: #1f2937;
-            color: white;
-            padding: 12px;
-            position: sticky;
-            top: 0;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .debug-section {
-            padding: 12px;
-            border-bottom: 1px solid #e5e7eb;
-        }
-
-        .debug-section-title {
-            font-weight: 600;
-            color: #111;
-            margin-bottom: 8px;
-        }
-
-        .debug-content {
-            background: #f9fafb;
-            padding: 8px;
-            border-radius: 4px;
-            overflow-x: auto;
-            max-height: 150px;
-            overflow-y: auto;
-        }
-
-        .debug-json {
-            color: #666;
-            white-space: pre-wrap;
-            word-break: break-all;
-        }
-
-        /* ─────────────────── LOADING & SPINNERS ─────────────────── */
-        .loading-spinner {
-            display: inline-block;
-            width: 16px;
-            height: 16px;
-            border: 2px solid #f3f4f6;
-            border-top: 2px solid #4f46e5;
-            border-radius: 50%;
-            animation: spin 0.8s linear infinite;
-        }
-
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-
-        .typing-indicator {
-            display: flex;
-            gap: 4px;
-            align-items: center;
-            padding: 12px 16px;
-            background: #f3f4f6;
-            border-radius: 12px;
-            width: fit-content;
-        }
-
-        .typing-dot {
-            width: 8px;
-            height: 8px;
-            background: #999;
-            border-radius: 50%;
-            animation: typing 1.4s infinite;
-        }
-
-        .typing-dot:nth-child(2) {
-            animation-delay: 0.2s;
-        }
-
-        .typing-dot:nth-child(3) {
-            animation-delay: 0.4s;
-        }
-
-        @keyframes typing {
-            0%, 60%, 100% { opacity: 0.5; }
-            30% { opacity: 1; }
-        }
-
-        /* ─────────────────── RESPONSIVE ─────────────────── */
-        @media (max-width: 768px) {
-            .sidebar {
-                width: 200px;
-            }
-
-            .message-content {
-                max-width: 85%;
-            }
-
-            .debug-panel {
-                width: 100%;
-                height: 40vh;
-            }
-        }
-
-        /* ─────────────────── SCROLLBAR ─────────────────── */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-    </style>
+    <meta name="description" content="RAG Legal Document Assistant — Ask questions about your uploaded legal documents using AI.">
+    <title>RAG Legal Document Assistant</title>
+    <link rel="stylesheet" href="/ui/css/styles.css">
 </head>
 <body>
     <div class="container">
-        <!-- SIDEBAR -->
-        <div class="sidebar">
+
+        <!-- ═══════════════════════════════ SIDEBAR ═══════════════════════════════ -->
+        <aside class="sidebar" aria-label="Sidebar">
+
             <div class="sidebar-header">
-                <h1>💬 Chatbot</h1>
+                <h1>💬 RAG Chatbot</h1>
             </div>
 
             <!-- Upload Section -->
-            <div class="sidebar-section">
-                <div class="sidebar-section-title">Upload</div>
-                <div class="upload-area" id="uploadArea">
-                    <div class="upload-icon">📄</div>
+            <section class="sidebar-section" aria-labelledby="upload-heading">
+                <div class="sidebar-section-title" id="upload-heading">Upload</div>
+                <div
+                    class="upload-area"
+                    id="uploadArea"
+                    role="button"
+                    tabindex="0"
+                    aria-label="Upload documents — click or drag files here"
+                >
+                    <div class="upload-icon" aria-hidden="true">📄</div>
                     <p>Drag files here or click to upload</p>
-                    <p style="font-size: 10px; margin-top: 6px;">PDF, TXT, DOCX</p>
-                    <input type="file" id="fileInput" multiple accept=".pdf,.txt,.docx">
+                    <p style="font-size: 10px; margin-top: 6px; color: #aaa;">PDF, TXT, DOCX</p>
+                    <!-- Hidden native file input — triggered by clicking the upload area -->
+                    <input
+                        type="file"
+                        id="fileInput"
+                        multiple
+                        accept=".pdf,.txt,.docx"
+                        aria-hidden="true"
+                        tabindex="-1"
+                    >
                 </div>
-            </div>
+            </section>
 
             <!-- Documents Section -->
-            <div class="sidebar-section">
-                <div class="sidebar-section-title">Documents</div>
-                <div class="documents-list" id="documentsList">
+            <section class="sidebar-section" aria-labelledby="docs-heading">
+                <div class="sidebar-section-title" id="docs-heading">Documents</div>
+                <div class="documents-list" id="documentsList" aria-live="polite">
                     <p style="color: #999; font-size: 12px;">No documents uploaded yet</p>
                 </div>
-            </div>
+            </section>
 
             <!-- System Status -->
-            <div class="sidebar-section">
-                <div class="sidebar-section-title">System Status</div>
+            <section class="sidebar-section" aria-labelledby="status-heading">
+                <div class="sidebar-section-title" id="status-heading">System Status</div>
                 <div class="status-section">
                     <div class="status-item">
-                        <div class="status-indicator loading"></div>
+                        <div class="status-indicator loading" id="statusMongoDB" title="MongoDB connection status"></div>
                         <span>MongoDB</span>
                     </div>
                     <div class="status-item">
-                        <div class="status-indicator loading"></div>
+                        <div class="status-indicator loading" id="statusEmbedding" title="Embedding API status"></div>
                         <span>Embedding API</span>
                     </div>
                     <div class="status-item">
-                        <div class="status-indicator loading"></div>
+                        <div class="status-indicator loading" id="statusLLM" title="LLM API status"></div>
                         <span>LLM API</span>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <!-- Debug Panel Toggle -->
+            <!-- Debug Toggle -->
             <div class="debug-toggle">
-                <button class="btn" id="debugToggleBtn">🐛 Debug Panel</button>
-            </div>
-        </div>
-
-        <!-- MAIN CHAT AREA -->
-        <div class="main">
-            <div class="chat-header">
-                <h2>RAG Chatbot</h2>
-                <p style="font-size: 12px; color: #666; margin-top: 4px;">Ask questions about your documents</p>
+                <button class="btn" id="debugToggleBtn" type="button">🐛 Debug Panel</button>
             </div>
 
-            <div class="chat-area" id="chatArea">
-                <div class="empty-state">
+        </aside>
+
+        <!-- ═══════════════════════════════ MAIN CHAT ═══════════════════════════════ -->
+        <main class="main">
+
+            <header class="chat-header">
+                <h2>RAG Legal Document Assistant</h2>
+                <p>Ask questions about your uploaded documents</p>
+            </header>
+
+            <!-- Message thread -->
+            <div
+                class="chat-area"
+                id="chatArea"
+                role="log"
+                aria-label="Chat messages"
+                aria-live="polite"
+            >
+                <div class="empty-state" aria-label="No messages yet">
                     <h3>Start a conversation</h3>
                     <p>Upload documents and ask questions about them</p>
                 </div>
             </div>
 
+            <!-- Input bar -->
             <div class="chat-input-area">
                 <div class="input-wrapper">
-                    <input 
-                        type="text" 
-                        id="messageInput" 
-                        placeholder="Ask a question about your documents..." 
-                        disabled
-                    >
-                    <button class="btn-send" id="sendBtn" disabled>Send</button>
+                    <!--
+                        Using <textarea> instead of <input type="text"> so that
+                        Shift+Enter inserts a newline while plain Enter sends.
+                        Note: NOT disabled on load — JS enables it immediately
+                        without waiting for health checks or documents.
+                    -->
+                    <textarea
+                        id="messageInput"
+                        rows="1"
+                        placeholder="Ask a question about your documents… (Enter to send, Shift+Enter for newline)"
+                        aria-label="Chat message input"
+                        autocomplete="off"
+                        spellcheck="true"
+                    ></textarea>
+                    <button class="btn-send" id="sendBtn" type="button" aria-label="Send message">
+                        Send
+                    </button>
                 </div>
             </div>
-        </div>
+
+        </main>
     </div>
 
-    <!-- DEBUG PANEL -->
-    <div class="debug-panel" id="debugPanel">
+    <!-- ═══════════════════════════════ DEBUG PANEL ═══════════════════════════════ -->
+    <aside class="debug-panel" id="debugPanel" aria-label="Debug panel" aria-hidden="true">
         <div class="debug-header">
             <span>🐛 Debug Panel</span>
-            <button id="closeDebugBtn" style="background: none; border: none; color: white; cursor: pointer; font-size: 16px;">✕</button>
+            <button id="closeDebugBtn" type="button" aria-label="Close debug panel">✕</button>
         </div>
         <div class="debug-section">
             <div class="debug-section-title">Retrieval</div>
             <div class="debug-content">
-                <div class="debug-json" id="debugRetrieval">No data</div>
+                <pre class="debug-json" id="debugRetrieval">No data</pre>
             </div>
         </div>
         <div class="debug-section">
             <div class="debug-section-title">Generation</div>
             <div class="debug-content">
-                <div class="debug-json" id="debugGeneration">No data</div>
+                <pre class="debug-json" id="debugGeneration">No data</pre>
             </div>
         </div>
         <div class="debug-section">
             <div class="debug-section-title">Costs</div>
             <div class="debug-content">
-                <div class="debug-json" id="debugCosts">No data</div>
+                <pre class="debug-json" id="debugCosts">No data</pre>
             </div>
         </div>
-    </div>
+    </aside>
 
-    <script>
-        // ─────────────────── API CONFIGURATION ─────────────────── 
-        const API_BASE = 'http://localhost:8000/api';
-
-        // ─────────────────── STATE ─────────────────── 
-        let appState = {
-            documents: [],
-            messages: [],
-            health: null,
-            costs: null,
-            isLoading: false,
-            lastQueryId: null,
-        };
-
-        // ─────────────────── INIT ─────────────────── 
-        document.addEventListener('DOMContentLoaded', () => {
-            initializeEventListeners();
-            loadDocuments();
-            checkHealth();
-            loadCosts();
-            setInterval(checkHealth, 30000); // Check health every 30s
-        });
-
-        function initializeEventListeners() {
-            // File upload
-            const uploadArea = document.getElementById('uploadArea');
-            const fileInput = document.getElementById('fileInput');
-
-            uploadArea.addEventListener('click', () => fileInput.click());
-            uploadArea.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                uploadArea.classList.add('dragover');
-            });
-            uploadArea.addEventListener('dragleave', () => {
-                uploadArea.classList.remove('dragover');
-            });
-            uploadArea.addEventListener('drop', (e) => {
-                e.preventDefault();
-                uploadArea.classList.remove('dragover');
-                handleFileUpload(e.dataTransfer.files);
-            });
-
-            fileInput.addEventListener('change', (e) => {
-                handleFileUpload(e.target.files);
-                fileInput.value = '';
-            });
-
-            // Chat
-            const messageInput = document.getElementById('messageInput');
-            const sendBtn = document.getElementById('sendBtn');
-
-            messageInput.addEventListener('keypress', (e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    sendMessage();
-                }
-            });
-
-            sendBtn.addEventListener('click', sendMessage);
-
-            // Debug panel
-            document.getElementById('debugToggleBtn').addEventListener('click', () => {
-                document.getElementById('debugPanel').classList.toggle('visible');
-            });
-
-            document.getElementById('closeDebugBtn').addEventListener('click', () => {
-                document.getElementById('debugPanel').classList.remove('visible');
-            });
-        }
-
-        // ─────────────────── DOCUMENT MANAGEMENT ─────────────────── 
-        async function handleFileUpload(files) {
-            for (const file of files) {
-                const formData = new FormData();
-                formData.append('file', file);
-
-                try {
-                    const response = await fetch(`${API_BASE}/documents/upload`, {
-                        method: 'POST',
-                        body: formData,
-                    });
-
-                    if (!response.ok) throw new Error(`Upload failed: ${response.statusText}`);
-                    const result = await response.json();
-                    console.log('Upload successful:', result);
-                    loadDocuments();
-                    addChatMessage('assistant', `✅ Document "${result.filename}" uploaded successfully with ${result.chunks} chunks.`);
-                } catch (error) {
-                    console.error('Upload error:', error);
-                    addChatMessage('assistant', `❌ Failed to upload ${file.name}: ${error.message}`);
-                }
-            }
-        }
-
-        async function loadDocuments() {
-            try {
-                const response = await fetch(`${API_BASE}/documents`);
-                if (!response.ok) throw new Error('Failed to fetch documents');
-                appState.documents = await response.json();
-                renderDocuments();
-                updateInputState();
-            } catch (error) {
-                console.error('Error loading documents:', error);
-            }
-        }
-
-        function renderDocuments() {
-            const list = document.getElementById('documentsList');
-            if (appState.documents.length === 0) {
-                list.innerHTML = '<p style="color: #999; font-size: 12px;">No documents uploaded yet</p>';
-                return;
-            }
-
-            list.innerHTML = appState.documents.map(doc => `
-                <div class="document-item">
-                    <div class="document-name">📄 ${doc.filename}</div>
-                    <div class="document-meta">${doc.chunks} chunks • ${new Date(doc.uploaded_at).toLocaleDateString()}</div>
-                    <div class="document-actions">
-                        <button class="btn-small" onclick="deleteDocument('${doc.document_id}')">Delete</button>
-                        <button class="btn-small" onclick="reingestDocument('${doc.document_id}')">Re-ingest</button>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        async function deleteDocument(docId) {
-            if (!confirm('Delete this document?')) return;
-            try {
-                const response = await fetch(`${API_BASE}/documents/${docId}`, {
-                    method: 'DELETE',
-                });
-                if (!response.ok) throw new Error('Delete failed');
-                loadDocuments();
-                addChatMessage('assistant', '✅ Document deleted.');
-            } catch (error) {
-                console.error('Delete error:', error);
-                addChatMessage('assistant', `❌ Delete failed: ${error.message}`);
-            }
-        }
-
-        async function reingestDocument(docId) {
-            addChatMessage('assistant', '⏳ Re-ingesting document... this may take a moment.');
-            // This would require additional backend support
-            console.log('Re-ingest requested for:', docId);
-        }
-
-        // ─────────────────── CHAT ─────────────────── 
-        async function sendMessage() {
-            const input = document.getElementById('messageInput');
-            const message = input.value.trim();
-
-            if (!message || appState.isLoading) return;
-
-            addChatMessage('user', message);
-            input.value = '';
-
-            appState.isLoading = true;
-            document.getElementById('sendBtn').disabled = true;
-
-            // Show typing indicator
-            const typingId = 'typing-' + Date.now();
-            document.getElementById('chatArea').innerHTML += `
-                <div class="message assistant" id="${typingId}">
-                    <div class="typing-indicator">
-                        <div class="typing-dot"></div>
-                        <div class="typing-dot"></div>
-                        <div class="typing-dot"></div>
-                    </div>
-                </div>
-            `;
-            scrollToBottom();
-
-            try {
-                const response = await fetch(`${API_BASE}/chat`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ query: message }),
-                });
-
-                if (!response.ok) throw new Error(`Query failed: ${response.statusText}`);
-                const result = await response.json();
-
-                // Remove typing indicator
-                document.getElementById(typingId).remove();
-
-                // Add response
-                let responseText = result.answer;
-                if (result.sources.length > 0) {
-                    responseText += '\n\n📚 Sources: ' + result.sources.join(', ');
-                }
-                addChatMessage('assistant', responseText);
-
-                // Update debug info
-                updateDebugInfo(message, result);
-
-                // Load costs
-                loadCosts();
-            } catch (error) {
-                console.error('Chat error:', error);
-                document.getElementById(typingId).remove();
-                addChatMessage('assistant', `❌ Error: ${error.message}`);
-            } finally {
-                appState.isLoading = false;
-                document.getElementById('sendBtn').disabled = !canSend();
-                scrollToBottom();
-            }
-        }
-
-        function addChatMessage(role, text) {
-            const chatArea = document.getElementById('chatArea');
-            if (chatArea.querySelector('.empty-state')) {
-                chatArea.innerHTML = '';
-            }
-
-            const messageDiv = document.createElement('div');
-            messageDiv.className = `message ${role}`;
-            messageDiv.innerHTML = `<div class="message-content">${escapeHtml(text)}</div>`;
-            chatArea.appendChild(messageDiv);
-            appState.messages.push({ role, text, timestamp: new Date() });
-            scrollToBottom();
-        }
-
-        function scrollToBottom() {
-            const chatArea = document.getElementById('chatArea');
-            chatArea.scrollTop = chatArea.scrollHeight;
-        }
-
-        // ─────────────────── HEALTH & STATUS ─────────────────── 
-        async function checkHealth() {
-            try {
-                const response = await fetch(`${API_BASE}/health`);
-                if (!response.ok) throw new Error('Health check failed');
-                appState.health = await response.json();
-                renderHealth();
-            } catch (error) {
-                console.error('Health check error:', error);
-            }
-        }
-
-        function renderHealth() {
-            const indicators = document.querySelectorAll('.status-indicator');
-            const health = appState.health || {};
-            
-            indicators[0].className = 'status-indicator' + (health.mongodb ? ' ok' : '');
-            indicators[1].className = 'status-indicator' + (health.embedding_api ? ' ok' : '');
-            indicators[2].className = 'status-indicator' + (health.llm_api ? ' ok' : '');
-            
-            updateInputState();
-        }
-
-        async function loadCosts() {
-            try {
-                const response = await fetch(`${API_BASE}/costs`);
-                if (!response.ok) throw new Error('Cost fetch failed');
-                appState.costs = await response.json();
-                document.getElementById('debugCosts').textContent = JSON.stringify(appState.costs, null, 2);
-            } catch (error) {
-                console.error('Cost fetch error:', error);
-            }
-        }
-
-        function updateInputState() {
-            const canSendMsg = canSend();
-            document.getElementById('messageInput').disabled = !canSendMsg;
-            document.getElementById('sendBtn').disabled = !canSendMsg;
-        }
-
-        function canSend() {
-            return appState.health?.overall && appState.documents?.length > 0;
-        }
-
-        // ─────────────────── DEBUG ─────────────────── 
-        function updateDebugInfo(query, result) {
-            const retrievalInfo = {
-                query: query,
-                sources: result.sources,
-                response_time_ms: result.response_time_ms,
-                fallback_used: result.fallback_used,
-            };
-            document.getElementById('debugRetrieval').textContent = JSON.stringify(retrievalInfo, null, 2);
-            document.getElementById('debugGeneration').textContent = JSON.stringify({
-                model: 'Unknown (check server logs)',
-                tokens_used: result.tokens_used || 'N/A',
-            }, null, 2);
-        }
-
-        // ─────────────────── UTILITIES ─────────────────── 
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-    </script>
+    <!-- External JS — loaded last so DOM is ready -->
+    <script src="/ui/js/app.js"></script>
 </body>
 </html>
