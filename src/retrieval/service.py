@@ -47,7 +47,7 @@ class RetrievalService:
     ``AppConfig``.  Individual components can be injected via constructor
     arguments for testing.
     """
-
+    
     def __init__(
         self,
         config: AppConfig,
@@ -122,18 +122,31 @@ class RetrievalService:
             ) from exc
 
         # Step 5: Rank candidates.
+        logger.info("Candidates count: %d", len(candidates))
+
         ranked = self._ranker.rank(
             results=candidates,
             query=processed.text,
             top_k=top_k,
         )
 
-        # Step 6: Assemble context.
+        logger.info("Ranked count: %d", len(ranked))
+
+        if ranked:
+            logger.info(
+                "Top ranked score: %.4f",
+                ranked[0].score,
+            )
+
+# Step 6: Assemble context.
         context = self._context_builder.build(ranked, processed.text)
+
+        logger.info("Context chunks: %d", context.total_chunks)
 
         logger.info(
             "Retrieval complete: %d chunks assembled (strategy=%s)",
             context.total_chunks,
             context.strategy,
         )
+        
         return context

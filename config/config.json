@@ -53,7 +53,7 @@
   "context_max_tokens": 12000,
 
   "llm_provider": "gemini",
-  "model_name": "gemini-1.5-flash",
+  "model_name": "gemini-2.5-flash",
   "temperature": 0.0,
   "max_output_tokens": 2000,
 

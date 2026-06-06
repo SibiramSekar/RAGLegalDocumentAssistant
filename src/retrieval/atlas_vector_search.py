@@ -72,6 +72,17 @@ class AtlasVectorSearchExecutor:
         try:
             cursor = self._collection.aggregate(pipeline)
             raw_docs: List[Dict[str, Any]] = list(cursor)
+            cursor = self._collection.aggregate(pipeline)
+            raw_docs = list(cursor)
+
+            logger.info("RAW VECTOR RESULTS = %d", len(raw_docs))
+
+            if raw_docs:
+                logger.info(
+                    "TOP SCORE=%s TEXT=%s",
+                    raw_docs[0].get("score"),
+                    raw_docs[0].get("text_content", "")[:100],
+                )
         except Exception as exc:
             raise RuntimeError(
                 f"Atlas Vector Search aggregation failed: {exc}"

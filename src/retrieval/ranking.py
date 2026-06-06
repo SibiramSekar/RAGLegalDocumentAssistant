@@ -70,10 +70,22 @@ class Ranker:
         Returns:
             Filtered and sorted list, length ≤ ``top_k``.
         """
+        
         limit = top_k if top_k is not None else self._config.top_k
         threshold = self._config.similarity_threshold
 
+        logger.info("Similarity threshold: %.4f", threshold)
+
+        for i, r in enumerate(results[:10]):
+            logger.info(
+                "Candidate %d score=%s source=%s",
+                i,
+                r.score,
+                getattr(r, "source", "unknown"),
+            )
+        
         filtered = [r for r in results if r.score >= threshold]
+        logger.info("After threshold filter: %d", len(filtered))
         if len(filtered) < len(results):
             logger.debug(
                 "Threshold filter (>= %.4f): %d → %d candidates",
@@ -85,8 +97,10 @@ class Ranker:
         filtered.sort(key=lambda r: r.score, reverse=True)
 
         if self._reranker is not None:
+            logger.info("Before reranker: %d", len(filtered))
             logger.debug("Applying reranker: provider=%s", self._config.reranker_provider)
             filtered = self._reranker(query, filtered)
+            logger.info("After reranker: %d", len(filtered))
 
         ranked = filtered[:limit]
         logger.debug("Ranked: %d results (limit=%d)", len(ranked), limit)
